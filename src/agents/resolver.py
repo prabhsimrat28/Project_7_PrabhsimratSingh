@@ -37,27 +37,18 @@ def format_context_for_prompt(docs: List[Document]) -> str:
     return "\n---\n".join(formatted_chunks)
 
 
-class ResolverAgent:
-    def __init__(self):
-        self.llm = ChatOpenAI(
-            model_name=settings.model_name,
-            openai_api_key=settings.openai_api_key,
-            temperature=0.0
-        )
-        self.tools_llm=self.llm.bind_tools(ALL_TOOLS)
-        self.structured_llm=self.llm.with_structured_output(AgentResponse)
+def get_tools_llm():
+        """LLM with tools bound — used in the resolver node."""
+        llm = ChatOpenAI(
+             model_name=settings.model_name,
+             api_key=settings.openai_api_key,
+             temperature=settings.temperature)
+        return llm.bind_tools(ALL_TOOLS)
 
-    def resolve(self,query: str, retrieved_docs: List[Document] ) -> AgentResponse:
-        
-        formatted_context = format_context_for_prompt(retrieved_docs)
-
-        # Create system and human messages for the LLM
-        system_message = SystemMessage(content=RESOLVER_SYSTEM_PROMPT)
-        human_message = HumanMessage(content=f"""
-        User Query: {query}
-        Retrieved Context: {formatted_context}
-        Please generate the structured response according to the schema""")
-
-        llm_response = self.structured_llm.invoke([system_message, human_message])
-
-        return llm_response
+def get_structured_llm():
+     """LLM with structured output — used in the format_response node."""
+     llm = ChatOpenAI(
+         model_name=settings.model_name,
+         api_key=settings.openai_api_key,
+         temperature=settings.temperature)
+     return llm.with_structured_output(AgentResponse)
