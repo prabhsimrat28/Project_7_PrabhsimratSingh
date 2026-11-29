@@ -10,7 +10,7 @@ def get_vector_store() -> QdrantVectorStore:
     """Get a QdrantVectorStore instance for the specified collection."""
     embeddings = OpenAIEmbeddings(
         model=settings.embedding_model_name,
-        openai_api_key=settings.Openai_api_key
+        openai_api_key=settings.openai_api_key
     )
     client=QdrantClient(
         url=settings.qdrant_url,
@@ -31,14 +31,14 @@ def retrieve_context(query:str, category: Optional[str]=None, product_name: Opti
     conditions = []
     if category:
         conditions.append(models.FieldCondition(
-            key="category",
+            key="metadata.category",
             match=models.MatchValue(value=category.lower())
         ))
 
     if product_name:
         conditions.append(models.FieldCondition(
-            key="product_name",
-            match=models.MatchValue(value=product_name.lower())
+            key="metadata.product_name",
+            match=models.MatchValue(value=product_name)
         ))
 
     if conditions:

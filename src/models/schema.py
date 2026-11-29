@@ -23,6 +23,9 @@ class AgentResponse(BaseModel):
 class QueryAnalysis(BaseModel):
     """Output from the Orchestrator's intent classification & planning stage."""
     intent: Literal["hr","product","service","general","out_of_scope"] = Field(..., description="The identified intent of the query")
-    decomposed_queries: List[str] = Field(default_factory=list, description="A list of decomposed sub-queries derived from the original query, if applicable")
+    search_query: str = Field(
+        ..., 
+        description="A refined, standalone search query optimized for vector DB retrieval."
+    )
     reasoning: str=Field(..., description="The reasoning or thought process behind the agent's analysis of the query")
     target_name: Optional[str] = Field(default=None, description="The name of the target entity or subject of the query, if applicable")

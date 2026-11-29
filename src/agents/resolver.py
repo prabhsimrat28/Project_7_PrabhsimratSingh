@@ -1,10 +1,12 @@
-from typing import List, Optional
-from langchain_core.messages import SystemMessage, HumanMessage
+from typing import List
+from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
 from langchain_openai import ChatOpenAI
 from langchain_core.documents import Document
 from src.config.settings import settings
-from src.models.schema import AgentResponse, SourceCitation, QueryAnalysis
+from src.models.schema import AgentResponse
 from src.tools import ALL_TOOLS
+from src.models.state import AgentState
+
 
 RESOLVER_SYSTEM_PROMPT = """You are the Incedo Enterprise Resolver Agent.
 Your role is to solve the user's business query accurately using ONLY the provided enterprise context and external tools when necessary.
@@ -52,3 +54,43 @@ def get_structured_llm():
          api_key=settings.openai_api_key,
          temperature=settings.temperature)
      return llm.with_structured_output(AgentResponse)
+
+
+def resolver_node(state: AgentState) -> dict:
+    """Reasons over retrieved context and decides whether to call a tool or not."""
+    llm=get_tools_llm()
+    messages=state.get("messages",[])
+
+    #means that last call was a toolcall
+    if messages and isinstance(messages[-1],ToolMessage):
+        response=llm.invoke(messages)
+        return {"messages": [response]}
+
+    else:
+         formatted_context=format_context_for_prompt(state.get("retrieved_docs",[]))
+         user_prompt = f"User Query: {state['query']}\n\nRetrieved Context:\n{formatted_context}"
+    if state.get("feedback"):
+        user_prompt += f"\n\nHuman Feedback to address: {state['feedback']}"
+    initial_messages = [
+        SystemMessage(content=RESOLVER_SYSTEM_PROMPT),
+        HumanMessage(content=user_prompt),
+    ]
+    response = llm.invoke(initial_messages)
+    # Return all three so add_messages saves the prompt + tool call for the loop & formatter
+    return {"messages": initial_messages + [response]}
+
+
+
+
+#To return final response in the form of AgentResponse
+def format_response_node(state: AgentState) -> dict:
+    """
+    Format the final response from the Resolver Agent into a structured AgentResponse.
+    Returns the update dict for AgentState['agent_response'].
+    """
+    llm = get_structured_llm()
+    messages=state["messages"]+[
+        HumanMessage("Format the following context and tools usage into a structured AgentResponse with citations, tools used, confidence score, and final answer in Markdown:")
+    ]
+    response: AgentResponse = llm.invoke(messages)
+    return {"agent_response": response}

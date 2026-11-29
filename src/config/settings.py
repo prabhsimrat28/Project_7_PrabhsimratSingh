@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     top_k: int = 5
     max_iterations: int = 5
     confidence_threshold: float = 0.7
+    temperature: float = 0.0
+
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8",extra="ignore")
 
