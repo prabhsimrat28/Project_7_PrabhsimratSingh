@@ -83,12 +83,15 @@ def create_vectorstore(chunks):
 
     embeddings = OpenAIEmbeddings(
         model=settings.embedding_model_name,
-        openai_api_key=settings.openai_api_key
+        openai_api_key=settings.openrouter_api_key,
+        base_url=settings.base_url,
+        check_embedding_ctx_length=False,
     )
 
     client = QdrantClient(
     url=settings.qdrant_url,
     api_key=settings.qdrant_api_key,
+    timeout=60
     )
 
     collection_name = settings.qdrant_collection_name
@@ -106,7 +109,12 @@ def create_vectorstore(chunks):
     embedding=embeddings,
     )
 
-    vectorstore.add_documents(chunks)
+    batch_size = 25
+    for i in range(0, len(chunks), batch_size):
+        batch = chunks[i : i + batch_size]
+        vectorstore.add_documents(batch)
+        print(f"Uploaded {min(i + batch_size, len(chunks))}/{len(chunks)} chunks...")
+    
     print(f"Successfully uploaded {len(chunks)} chunks to Qdrant!")
     return vectorstore
 

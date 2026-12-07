@@ -26,10 +26,14 @@ def search_web(query: str) -> str:
     """
     Searches the live web for current real-time information, news, or general knowledge.
     """
-    tavily = TavilyClient(api_key=settings.tavily_api_key)
-    response=tavily.search(query=query, max_results=3)
-    results = [
-        f"Title: {r.get('title')}\nURL: {r.get('url')}\nContent: {r.get('content')}"
-        for r in response.get("results", [])
-    ]
-    return "\n\n".join(results) if results else "No results found."
+    try:
+        tavily = TavilyClient(api_key=settings.tavily_api_key)
+        response=tavily.search(query=query, max_results=3)
+        results = [
+            f"Title: {r.get('title')}\nURL: {r.get('url')}\nContent: {r.get('content')}"
+            for r in response.get("results", [])
+        ]
+        return "\n\n".join(results) if results else "No results found."
+    
+    except Exception as e:
+        return f"Web search unavailable ({e}). Proceed using retrieved enterprise context only."

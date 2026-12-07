@@ -10,11 +10,14 @@ def get_vector_store() -> QdrantVectorStore:
     """Get a QdrantVectorStore instance for the specified collection."""
     embeddings = OpenAIEmbeddings(
         model=settings.embedding_model_name,
-        openai_api_key=settings.openai_api_key
+        openai_api_key=settings.openrouter_api_key,
+        base_url=settings.base_url,
+        check_embedding_ctx_length=False
     )
     client=QdrantClient(
         url=settings.qdrant_url,
         api_key=settings.qdrant_api_key,
+        timeout=60
     )
 
     return QdrantVectorStore(

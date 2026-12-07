@@ -29,3 +29,11 @@ class QueryAnalysis(BaseModel):
     )
     reasoning: str=Field(..., description="The reasoning or thought process behind the agent's analysis of the query")
     target_name: Optional[str] = Field(default=None, description="The name of the target entity or subject of the query, if applicable")
+
+
+class HallucinationCheck(BaseModel):
+    """Verdict from the LLM-as-a-Judge verifying grounding against context & tools."""
+    is_faithful: bool = Field(..., description="Whether the response is faithful to the provided context and tools")
+    faithfulness_score: float=Field(...,ge=0.0,le=1.0,description="Score indicating how faithful the response is to the context (0.0 to 1.0)")
+    feedback: Optional[str]= Field(default=None, description="Feedback or explanation for the hallucination check verdict")
+    unsupported_claims: List[str]= Field(default_factory=list, description="Claims in the response that could not be verified against the context or tools")
