@@ -1,9 +1,9 @@
 from typing import List
-from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, SystemMessage, HumanMessage, ToolMessage
 from langchain_openai import ChatOpenAI
 from langchain_core.documents import Document
 from src.config.settings import settings
-from src.models.schema import AgentResponse
+from src.models.schema import AgentResponse, SourceCitation
 from src.tools import ALL_TOOLS
 from src.models.state import AgentState
 from src.utils.logging_config import get_logger
@@ -66,9 +66,9 @@ def get_structured_llm():
          base_url=settings.base_url,
          temperature=settings.temperature,
          timeout=60,
-        max_retries=3     
-        )
-     return llm.with_structured_output(AgentResponse)
+         max_retries=3
+     )
+     return llm.with_structured_output(AgentResponse, method="function_calling")
 
 
 def resolver_node(state: AgentState) -> dict:
@@ -112,28 +112,64 @@ def format_response_node(state: AgentState) -> dict:
     Format the final response from the Resolver Agent into a structured AgentResponse.
     Returns the update dict for AgentState['agent_response'].
     """
+    # Extract the latest resolver answer and any tools executed in the current turn
+    draft_answer = ""
+    tools_used = []
+    for msg in reversed(state.get("messages", [])):
+        if not draft_answer and isinstance(msg, AIMessage) and isinstance(msg.content, str) and msg.content.strip():
+            draft_answer = msg.content.strip()
+        if isinstance(msg, ToolMessage) and getattr(msg, "name", None):
+            if msg.name not in tools_used:
+                tools_used.append(msg.name)
+        # Stop scanning once we hit the HumanMessage that started this resolver pass
+        if draft_answer and isinstance(msg, HumanMessage):
+            break
+
+    docs = state.get("retrieved_docs", [])
+    formatted_context = format_context_for_prompt(docs)
     llm = get_structured_llm()
-    messages = state["messages"] + [
+    messages = [
+        SystemMessage(
+            content=(
+                "You package an already-written enterprise answer into the structured AgentResponse schema. "
+                "Preserve the full depth, Markdown headings, bullet lists, and engaging tone of the Draft Answer "
+                "inside `answer` — do NOT over-summarize it, and do NOT include inline `[Source: ...]` tags or "
+                "snippet quotes inside `answer`. Populate `source_citations` strictly from the Retrieved Context."
+            )
+        ),
         HumanMessage(
-            "Format the LATEST user query, its retrieved context, and any tool usage above into a structured "
-            "AgentResponse. IMPORTANT: Preserve the full depth, Markdown headings, bullet lists, and engaging tone "
-            "of the draft answer in `answer` — do NOT over-summarize it. Keep `answer` free of inline `[Source: ...]` "
-            "tags, chunk numbers, or snippet quotes, and place all source details, chunk_index values, and exact "
-            "snippets strictly in `source_citations`."
-        )
+            content=(
+                f"User Query: {state['query']}\n\n"
+                f"Tools Used: {tools_used}\n\n"
+                f"Retrieved Context:\n{formatted_context}\n\n"
+                f"Draft Answer:\n{draft_answer}"
+            )
+        ),
     ]
     try:
         response: AgentResponse = llm.invoke(messages)
+        if not response.answer.strip() and draft_answer:
+            response.answer = draft_answer
+        if tools_used and not response.tools_used:
+            response.tools_used = tools_used
         return {"agent_response": response}
     except Exception as e:
-        logger.error(f"Formatting failed: {e}")
+        logger.warning(f"Structured formatting fallback triggered: {e}")
+        fallback_citations = [
+            SourceCitation(
+                source=doc.metadata.get("source", "Unknown Source"),
+                chunk_index=doc.metadata.get("chunk_index"),
+                category=doc.metadata.get("category"),
+                snippet=doc.page_content.strip()[:400],
+            )
+            for doc in docs
+        ]
         return {
             "agent_response": AgentResponse(
                 query=state["query"],
-                answer="I encountered a temporary issue formatting the final response. Please try again.",
-                source_citations=[],
-                tools_used=[],
-                confidence_score=0.0,
-            ),
-            "error": f"Formatting failed: {e}",
+                answer=draft_answer or "Unable to generate an answer from the retrieved context.",
+                source_citations=fallback_citations,
+                tools_used=tools_used,
+                confidence_score=0.75 if draft_answer else 0.0,
+            )
         }

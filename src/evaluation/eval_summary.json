@@ -1,0 +1,18 @@
+{
+  "ragas_metrics": {
+    "faithfulness": 0.9437,
+    "answer_relevancy": 0.8896,
+    "llm_context_precision_with_reference": 0.9491,
+    "context_recall": 0.7143
+  },
+  "custom_metrics": {
+    "total_queries": 14,
+    "avg_latency_sec": 17.94,
+    "intent_accuracy": 1.0,
+    "judge_pass_rate": 0.9286,
+    "avg_judge_faithfulness": 0.9814,
+    "avg_resolver_confidence": 0.97,
+    "error_count": 0,
+    "error_rate": 0.0
+  }
+}

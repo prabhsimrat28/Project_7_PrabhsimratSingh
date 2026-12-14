@@ -1,0 +1,72 @@
+[
+  {
+    "question": "How many days of Earned Leave (EL) are full-time employees entitled to per year, and can unused EL be encashed or carried forward?",
+    "ground_truth": "Full-time employees are eligible for 18 working days of Earned Leave (EL) per year on an April 1 to March 31 cycle. Employees on probation cannot avail EL until confirmation, though it accumulates on a pro-rata basis from the date of joining. Unused EL can be carried forward until the end of December in the succeeding year, after which it lapses, and there is no provision for encashment of unconsumed EL.",
+    "expected_intent": "hr"
+  },
+  {
+    "question": "How many paid Sick Leaves are provided annually, and when is a medical certificate required?",
+    "ground_truth": "The company provides 6 paid Sick Leaves (SL) per year, which cannot be accumulated, carried forward, or encashed. A medical certificate issued by a registered medical practitioner is required for any sick leave exceeding 3 consecutive working days.",
+    "expected_intent": "hr"
+  },
+  {
+    "question": "What are the standard working hours and the rules around late punching and half-day attendance?",
+    "ground_truth": "Standard working hours are 10:30 a.m. to 6:30 p.m. Monday to Friday and on the 2nd Saturday (which is noted as holiday/off per month), and 10:30 a.m. to 5:00 p.m. on other Saturdays, with a 1-hour lunch break from 1:30 p.m. to 2:30 p.m. Up to 15 minutes of late punching is allowed. Employees arriving after 11:00 a.m. are marked half day, 2 late marks or early exits count as a half day, and 3 late marks or early exits count as a full day of leave.",
+    "expected_intent": "hr"
+  },
+  {
+    "question": "How long is the probation period, can it be extended, and what is the notice period during probation?",
+    "ground_truth": "All full-time employees serve a 6-month probation period from their date of joining. In case of unsatisfactory performance, probation can be extended once for a maximum of 3 months. During probation, services may be terminated by either party with 1 month's written notice, though the company reserves the right to terminate services without notice during probation.",
+    "expected_intent": "hr"
+  },
+  {
+    "question": "What is IncedoPay and what are its primary objectives?",
+    "ground_truth": "IncedoPay is an integrated SaaS Accounts Payable and payments automation platform designed to connect banks, enterprise customers/payers, suppliers, and payees. Its primary objectives include automating the Accounts Payable lifecycle, simplifying payment processing, integrating multiple payment channels, providing flexible payment options, improving payment transparency, enabling supplier and payee onboarding, reducing operational costs and support requests, and improving payment tracking and reconciliation.",
+    "expected_intent": "product"
+  },
+  {
+    "question": "What roles do LogicX, CodeX, and OptimX play inside Incedo DataXel?",
+    "ground_truth": "In Incedo DataXel, LogicX is the Logic Extraction and Planning Agent that extracts business logic, data flows, transformation rules, and system dependencies to create migration blueprints; CodeX is the Development and Conversion Agent that converts legacy SQL, ETL workflows, stored procedures, and orchestration logic into cloud-native frameworks; and OptimX is the Performance Optimization Agent that optimizes migrated code, SQL queries, and pipeline designs to improve performance and reduce infrastructure costs.",
+    "expected_intent": "product"
+  },
+  {
+    "question": "What are the four interconnected modes of intelligence in Incedo Lighthouse?",
+    "ground_truth": "Incedo Lighthouse operates through four modes of intelligence: Descriptive Intelligence (answers 'What happened?' by monitoring KPIs and detecting deviations), Diagnostic Intelligence (answers 'Why did it happen?' by identifying root causes of KPI changes), Predictive Intelligence (answers 'What is likely to happen next?' by forecasting future performance, churn, and risks), and Prescriptive Intelligence (answers 'What should we do?' by recommending prioritized interventions with assigned ownership).",
+    "expected_intent": "product"
+  },
+  {
+    "question": "How does Supervised Autonomy work in Incedo Navigator, and when is human intervention introduced?",
+    "ground_truth": "Supervised Autonomy in Incedo Navigator enables specialized AI agents to operate independently within defined business policies and guardrails while maintaining human accountability. Human intervention is introduced when a decision requires judgment, an exception occurs, confidence is insufficient, a consequential action requires approval, or business policies require human authorization.",
+    "expected_intent": "product"
+  },
+  {
+    "question": "What is the Copilot Paradox and how does Incedo brAInspark address it?",
+    "ground_truth": "The Copilot Paradox refers to the gap where AI coding assistants help developers generate code faster, yet organizations do not necessarily deliver software faster because disconnected stages across requirements, design, testing, release, and deployment lose context and create bottlenecks. Incedo brAInspark addresses this by orchestrating specialized AI agents across the entire end-to-end Product Development Lifecycle (PDLC) connected through a shared enterprise context and intelligence layer.",
+    "expected_intent": "product"
+  },
+  {
+    "question": "What does Incedo mean by AI@Scale and what capabilities does its AI & Data service combine?",
+    "ground_truth": "AI@Scale means taking AI solutions beyond small experiments or pilot projects and implementing them across enterprise operations. Incedo's AI & Data service combines Artificial Intelligence (AI), Generative AI (GenAI), Machine Learning (ML), Data Engineering, Data Analytics, Cloud Data Platforms, Data Governance, and MLOps and DataOps.",
+    "expected_intent": "service"
+  },
+  {
+    "question": "What are the four major service offerings under Incedo's Cybersecurity services?",
+    "ground_truth": "Incedo's Cybersecurity service has four major offerings: Security Products and Platforms Modernization (designing and modernizing enterprise security products like firewalls and vulnerability systems), Cloud Security (securing cloud migrations, workloads, and compliance), Identity and Access Management (IAM with centralized identity, SSO, and MFA), and Managed Cyber Defence Services (24/7 monitoring, AI-driven threat detection, and vulnerability management).",
+    "expected_intent": "service"
+  },
+  {
+    "question": "What is zero-disruption modernization and what are the four stages of Incedo's Digital Engineering approach?",
+    "ground_truth": "Zero-disruption modernization refers to modernizing legacy applications to make them modular, secure, scalable, and future-ready while minimizing interruptions to ongoing business operations. Incedo's Digital Engineering approach follows four stages: Assess (evaluate existing systems and architecture), Accelerate (modernize systems and engineering efficiency), Scale (build scalable cloud applications and infrastructure), and Innovate (introduce modern technologies and AI-led engineering practices).",
+    "expected_intent": "service"
+  },
+  {
+    "question": "What are the four core offerings under Incedo Experience Design, and which enterprise technologies does it combine with design?",
+    "ground_truth": "Incedo Experience Design includes four core offerings: Design Thinking and Diagnostics, UX Design, User Research, and Content Strategy. It combines design expertise with technologies including Salesforce, Appian, Pega, Power BI, AI and Data technologies, and custom application development.",
+    "expected_intent": "service"
+  },
+  {
+    "question": "How do Operations Transformation Diagnostics and GenAI & Data-led Intelligent Operations help enterprises in Incedo's Operations Transformation service?",
+    "ground_truth": "Operations Transformation Diagnostics evaluates existing business processes, workflows, and systems to identify bottlenecks, measure operational performance, and build a data-driven automation roadmap. GenAI & Data-led Intelligent Operations uses Generative AI, analytics, and AI-human workflows to classify incoming requests, process documents, identify exceptions, and assist employees while retaining human oversight for judgment-heavy decisions.",
+    "expected_intent": "service"
+  }
+]

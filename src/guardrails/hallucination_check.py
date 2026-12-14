@@ -54,7 +54,7 @@ def hallucination_check_node(state: AgentState) -> dict:
         base_url=settings.base_url,
         temperature=settings.temperature,
         timeout=60,
-        max_retries=3).with_structured_output(HallucinationCheck)
+        max_retries=3).with_structured_output(HallucinationCheck, method="function_calling")
 
     assistant_entry = {
         "role": "assistant",

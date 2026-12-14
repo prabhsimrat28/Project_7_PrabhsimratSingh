@@ -48,7 +48,7 @@ def analyze_user_query(state: AgentState) -> dict:
         HumanMessage(content=f"{user_content}\n\nPlease provide a structured analysis.")
     ]
     try:
-        structured_llm=llm.with_structured_output(QueryAnalysis)
+        structured_llm=llm.with_structured_output(QueryAnalysis, method="function_calling")
         response: QueryAnalysis= structured_llm.invoke(messages)
         update={
             "query_analysis": response,
