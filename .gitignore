@@ -1,6 +1,7 @@
-# Virtual environment
+# Virtual environments
 venv/
 .venv/
+venv_eval/
 
 # Python cache
 __pycache__/
@@ -8,6 +9,24 @@ __pycache__/
 
 # Environment variables
 .env
+
+# Local SQLite database / checkpoints
+chatbot.db*
+
+# Knowledge base product & service docs
+data/Product/
+data/Service/
+data/Finance.pdf
+data/Financial_Report.md
+data/incedo_company_overview.md
+data/products.txt
+data/convert.py
+# Evaluation raw per-query CSV
+src/evaluation/eval_results.csv
+
+# Scratch / reference files
+reference/
+test.py
 
 # Jupyter
 .ipynb_checkpoints/

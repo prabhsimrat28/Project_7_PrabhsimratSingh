@@ -1,10 +1,11 @@
 from pathlib import Path
+import re
+import time
 import uuid
 import streamlit as st
-from langchain_core.messages import AIMessage
 from langgraph.types import Command
 
-from src.agents.graph import workflow, get_all_threads
+from src.agents.graph import workflow, get_all_threads, delete_thread
 
 
 # ========================= Thread & State Helpers =========================
@@ -19,10 +20,32 @@ def add_thread(thread_id: str) -> None:
 
 
 def reset_chat() -> None:
+    # Avoid creating duplicate empty chats when already on a fresh empty chat
+    if not st.session_state.get("message_history"):
+        st.session_state["pending_hitl"] = None
+        return
     st.session_state["thread_id"] = generate_thread_id()
     st.session_state["message_history"] = []
     st.session_state["pending_hitl"] = None
-    add_thread(st.session_state["thread_id"])
+
+
+def delete_conversation(thread_id: str) -> None:
+    """Delete a conversation from SQLite and update active UI session state."""
+    delete_thread(thread_id)
+    st.session_state["chat_threads"] = [
+        t for t in st.session_state["chat_threads"] if t != thread_id
+    ]
+    if st.session_state.get("pending_hitl", {}) and st.session_state["pending_hitl"].get("thread_id") == thread_id:
+        st.session_state["pending_hitl"] = None
+
+    if st.session_state.get("thread_id") == thread_id:
+        if st.session_state["chat_threads"]:
+            next_tid = st.session_state["chat_threads"][-1]
+            st.session_state["thread_id"] = next_tid
+            st.session_state["message_history"] = load_conversation(next_tid)
+            sync_pending_interrupt(next_tid)
+        else:
+            reset_chat()
 
 
 def load_conversation(thread_id: str) -> list[dict]:
@@ -94,44 +117,43 @@ NODE_LABELS = {
 }
 
 
-def run_graph_with_status(input_payload, thread_id: str, stream_tokens: bool = True) -> None:
-    """Stream node progress and live resolver tokens, then sync SQLite history & HITL."""
+def _stream_markdown(text: str):
+    """Yield word+whitespace chunks so Markdown formatting streams smoothly."""
+    for token in re.findall(r"\S+\s*", text):
+        yield token
+        time.sleep(0.012)
+
+
+def run_graph_with_status(
+    input_payload,
+    thread_id: str,
+    status_title: str = "🚀 Running Incedo Enterprise Workflow...",
+    expanded: bool = True,
+    stream_final: bool = True,
+) -> None:
+    """Stream node-level progress into st.status, then stream only the final verified response."""
     config = {"configurable": {"thread_id": thread_id}}
+    prev_len = len(st.session_state.get("message_history", []))
     try:
-        if stream_tokens:
-            with st.chat_message("assistant"):
-                status = st.status("🚀 Running Incedo Enterprise Workflow...", expanded=True)
+        with st.status(status_title, expanded=expanded) as status:
+            for update in workflow.stream(input_payload, config=config, stream_mode="updates"):
+                for node_name in update.keys():
+                    if node_name in NODE_LABELS:
+                        label = NODE_LABELS[node_name]
+                        status.update(label=label, state="running")
+                        status.write(label)
+            status.update(label="✅ Done", state="complete", expanded=False)
 
-                def token_generator():
-                    for mode, chunk in workflow.stream(
-                        input_payload,
-                        config=config,
-                        stream_mode=["messages", "updates"],
-                    ):
-                        if mode == "updates":
-                            for node_name in chunk.keys():
-                                if node_name in NODE_LABELS:
-                                    status.update(label=NODE_LABELS[node_name], state="running")
-                        elif mode == "messages":
-                            msg_chunk, metadata = chunk
-                            if (
-                                metadata.get("langgraph_node") == "resolver"
-                                and isinstance(msg_chunk, AIMessage)
-                                and isinstance(msg_chunk.content, str)
-                                and msg_chunk.content
-                                and not getattr(msg_chunk, "tool_call_chunks", None)
-                            ):
-                                yield msg_chunk.content
+        updated_history = load_conversation(thread_id)
+        if updated_history:
+            add_thread(thread_id)
+        if stream_final and len(updated_history) > prev_len:
+            latest = updated_history[-1]
+            if latest.get("role") == "assistant" and latest.get("content"):
+                with st.chat_message("assistant"):
+                    st.write_stream(_stream_markdown(latest["content"]))
 
-                st.write_stream(token_generator())
-                status.update(label="✅ Workflow step complete", state="complete", expanded=False)
-        else:
-            with st.status("🚀 Finalizing approved response...", expanded=False) as status:
-                for _ in workflow.stream(input_payload, config=config, stream_mode="updates"):
-                    pass
-                status.update(label="✅ Approved", state="complete", expanded=False)
-
-        st.session_state["message_history"] = load_conversation(thread_id)
+        st.session_state["message_history"] = updated_history
         sync_pending_interrupt(thread_id)
         st.rerun()
     except Exception as error:
@@ -142,7 +164,6 @@ def run_graph_with_status(input_payload, thread_id: str, stream_tokens: bool = T
 
 st.set_page_config(
     page_title="Incedo Enterprise Assistant",
-    page_icon="🏢",
 )
 
 CUSTOM_CSS = """
@@ -151,18 +172,23 @@ CUSTOM_CSS = """
 html, body, .stApp {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
-[data-testid="stAppViewContainer"] {
-    background: linear-gradient(160deg, #0a0a1a 0%, #111128 50%, #0d0d24 100%);
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    background: linear-gradient(160deg, #09090b 0%, #101013 55%, #0c0c0f 100%) fixed !important;
 }
 [data-testid="stHeader"] {
     background: transparent !important;
 }
-[data-testid="stBottomBlockContainer"] {
-    background: linear-gradient(to top, rgba(10,10,26,0.97) 70%, transparent) !important;
+[data-testid="stBottom"],
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"],
+.stChatFloatingInputContainer {
+    background: #0c0c0f !important;
 }
 section[data-testid="stSidebar"] {
-    background: rgba(10, 10, 28, 0.97) !important;
-    border-right: 1px solid rgba(255,255,255,0.05) !important;
+    background: rgba(12, 12, 15, 0.98) !important;
+    border-right: 1px solid rgba(255,255,255,0.07) !important;
 }
 [data-testid="stSidebarContent"] .stButton > button {
     width: 100%;
@@ -171,7 +197,7 @@ section[data-testid="stSidebar"] {
     background: rgba(255,255,255,0.02) !important;
     color: #8b8fa3 !important;
     border-radius: 10px !important;
-    padding: 0.6rem 1rem !important;
+    padding: 0.55rem 0.65rem !important;
     font-size: 0.84rem;
     transition: all 0.25s ease;
 }
@@ -187,6 +213,22 @@ section[data-testid="stSidebar"] {
     font-weight: 600 !important;
     text-align: center !important;
     margin-bottom: 0.8rem !important;
+}
+[data-testid="stSidebarContent"] [data-testid="stHorizontalBlock"] > div:nth-child(2) button,
+[class*="st-key-del_"] button {
+    background-color: #dc2626 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d1d5db'%3E%3Cpath d='M9 3v1H4v2h16V4h-5V3H9zm-3 5v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8H6z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 17px 17px !important;
+    border: 1px solid rgba(239, 68, 68, 0.5) !important;
+    padding: 0.55rem 0 !important;
+    min-height: 2.4rem !important;
+}
+[data-testid="stSidebarContent"] [data-testid="stHorizontalBlock"] > div:nth-child(2) button:hover,
+[class*="st-key-del_"] button:hover {
+    background-color: #ef4444 !important;
+    border-color: #fca5a5 !important;
 }
 [data-testid="stChatMessage"] {
     background: rgba(255,255,255,0.02) !important;
@@ -205,7 +247,7 @@ h1 {
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-st.title("🏢 Incedo Enterprise Assistant")
+st.title("Incedo Enterprise Assistant (Non Official)")
 st.caption("Agentic RAG + External Tools + Faithfulness Judge + Human-in-the-Loop")
 
 
@@ -215,7 +257,7 @@ if "thread_id" not in st.session_state:
     st.session_state["thread_id"] = generate_thread_id()
 
 if "chat_threads" not in st.session_state:
-    st.session_state["chat_threads"] = get_all_threads()
+    st.session_state["chat_threads"] = [t for t in get_all_threads() if load_conversation(t)]
 
 if "message_history" not in st.session_state:
     st.session_state["message_history"] = load_conversation(st.session_state["thread_id"])
@@ -223,24 +265,29 @@ if "message_history" not in st.session_state:
 if "pending_hitl" not in st.session_state:
     st.session_state["pending_hitl"] = None
 
-add_thread(st.session_state["thread_id"])
 sync_pending_interrupt(st.session_state["thread_id"])
 
 
 # ========================= Sidebar Thread Switcher =========================
 
-st.sidebar.title("💬 Conversations")
+st.sidebar.title("Conversations")
 
 if st.sidebar.button("➕ New Chat", type="primary"):
     reset_chat()
     st.rerun()
 
 for tid in st.session_state["chat_threads"][::-1]:
-    if st.sidebar.button(get_thread_label(tid), key=f"thread_{tid}"):
-        st.session_state["thread_id"] = tid
-        st.session_state["message_history"] = load_conversation(tid)
-        sync_pending_interrupt(tid)
-        st.rerun()
+    col_chat, col_del = st.sidebar.columns([5, 1], vertical_alignment="center")
+    with col_chat:
+        if st.button(get_thread_label(tid), key=f"thread_{tid}", use_container_width=True):
+            st.session_state["thread_id"] = tid
+            st.session_state["message_history"] = load_conversation(tid)
+            sync_pending_interrupt(tid)
+            st.rerun()
+    with col_del:
+        if st.button("\u00A0", key=f"del_{tid}", help="Delete conversation", use_container_width=True):
+            delete_conversation(tid)
+            st.rerun()
 
 
 # ========================= Main Chat History =========================
@@ -313,6 +360,7 @@ if current_thread_has_pending_hitl:
         placeholder="e.g., Focus specifically on supplier onboarding steps or check casual leave carry-forward...",
     )
 
+    action_to_run = None
     col_approve, col_revise = st.columns(2)
     with col_approve:
         if st.button(
@@ -321,11 +369,7 @@ if current_thread_has_pending_hitl:
             type="primary",
             use_container_width=True,
         ):
-            run_graph_with_status(
-                Command(resume={"approved": True}),
-                st.session_state["thread_id"],
-                stream_tokens=False,
-            )
+            action_to_run = ("approve", None)
 
     with col_revise:
         if st.button(
@@ -336,10 +380,26 @@ if current_thread_has_pending_hitl:
             if not feedback_text.strip():
                 st.warning("Please enter feedback explaining what should be improved.")
             else:
-                run_graph_with_status(
-                    Command(resume={"approved": False, "feedback": feedback_text.strip()}),
-                    st.session_state["thread_id"],
-                )
+                action_to_run = ("revise", feedback_text.strip())
+
+    # Execute outside st.columns(2) so status and streaming render full-width
+    if action_to_run:
+        action, fb = action_to_run
+        if action == "approve":
+            run_graph_with_status(
+                Command(resume={"approved": True}),
+                st.session_state["thread_id"],
+                status_title="🚀 Finalizing approved response...",
+                expanded=False,
+                stream_final=False,
+            )
+        else:
+            with st.chat_message("user"):
+                st.markdown(f"🔄 **Feedback:** {fb}")
+            run_graph_with_status(
+                Command(resume={"approved": False, "feedback": fb}),
+                st.session_state["thread_id"],
+            )
 
 
 # ========================= Chat Input =========================

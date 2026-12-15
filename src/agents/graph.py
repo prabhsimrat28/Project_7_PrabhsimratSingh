@@ -74,3 +74,8 @@ def get_all_threads():
     for ckpt in checkpointer.list(None):
         all_threads.add(ckpt.config["configurable"]["thread_id"])
     return list(all_threads)
+
+
+def delete_thread(thread_id: str) -> None:
+    """Permanently delete all SQLite checkpoints for a conversation thread."""
+    checkpointer.delete_thread(thread_id)
