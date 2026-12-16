@@ -1,4 +1,3 @@
-from pathlib import Path
 import re
 import time
 import uuid
@@ -6,6 +5,7 @@ import streamlit as st
 from langgraph.types import Command
 
 from src.agents.graph import workflow, get_all_threads, delete_thread
+from src.agents.resolver import format_source_path
 
 
 # ========================= Thread & State Helpers =========================
@@ -317,7 +317,7 @@ for message in st.session_state["message_history"]:
             if citations:
                 st.markdown("**📚 Sources**")
                 for idx, c in enumerate(citations, start=1):
-                    src_name = Path(c.get("source", "Unknown")).name
+                    src_name = format_source_path(c.get("source", "Unknown"))
                     cat = c.get("category") or "general"
                     chunk_idx = c.get("chunk_index")
                     chunk_label = f"Chunk {chunk_idx}" if chunk_idx is not None else "Chunk N/A"

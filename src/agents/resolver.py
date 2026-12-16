@@ -28,6 +28,18 @@ Guidelines:
    - Below 0.7: Speculative, missing documents, or contradictory evidence.
 """
 
+def format_source_path(raw_source: str) -> str:
+    """Strip local machine prefix and return path starting from 'data/...'."""
+    if not raw_source:
+        return "Unknown Source"
+    normalized = raw_source.replace("\\", "/")
+    if "/data/" in normalized:
+        return "data/" + normalized.split("/data/", 1)[1]
+    if normalized.startswith("data/"):
+        return normalized
+    return normalized.rsplit("/", 1)[-1]
+
+
 def format_context_for_prompt(docs: List[Document]) -> str:
     """Format retrieved document chunks with clear citation metadata tags."""
     if not docs:
@@ -36,7 +48,7 @@ def format_context_for_prompt(docs: List[Document]) -> str:
     formatted_chunks = []
     for doc in docs:
         metadata = doc.metadata
-        source = metadata.get("source", "Unknown Source")
+        source = format_source_path(metadata.get("source", "Unknown Source"))
         category = metadata.get("category", "General")
         chunk_index = metadata.get("chunk_index", "N/A")
         snippet = doc.page_content.strip()
@@ -152,12 +164,14 @@ def format_response_node(state: AgentState) -> dict:
             response.answer = draft_answer
         if tools_used and not response.tools_used:
             response.tools_used = tools_used
+        for citation in response.source_citations:
+            citation.source = format_source_path(citation.source)
         return {"agent_response": response}
     except Exception as e:
         logger.warning(f"Structured formatting fallback triggered: {e}")
         fallback_citations = [
             SourceCitation(
-                source=doc.metadata.get("source", "Unknown Source"),
+                source=format_source_path(doc.metadata.get("source", "Unknown Source")),
                 chunk_index=doc.metadata.get("chunk_index"),
                 category=doc.metadata.get("category"),
                 snippet=doc.page_content.strip()[:400],

@@ -52,6 +52,7 @@ def load_documents():
         for doc in documents:
             frontmatter, content = extract_frontmatter(doc.page_content)
             doc.page_content = content
+            doc.metadata["source"] = f"data/{folder_name}/{Path(doc.metadata.get('source', '')).name}"
             doc.metadata["category"] = category
             if "product_name" in frontmatter:
                 doc.metadata["product_name"] = frontmatter["product_name"]
