@@ -1,0 +1,24 @@
+# Virtual environments & caches
+venv/
+.venv/
+venv_eval/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets & local state (inject env vars in Render Dashboard instead)
+.env
+.env.*
+chatbot.db*
+
+# Git & editor files
+.git/
+.gitignore
+.vscode/
+
+# Non-runtime / evaluation / reference files
+reference/
+test.py
+data/
+docs/
+src/evaluation/eval_results.csv

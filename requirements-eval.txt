@@ -1,0 +1,5 @@
+# Offline evaluation dependencies (not needed in Render web container)
+-r requirements.txt
+ragas
+pandas
+datasets
