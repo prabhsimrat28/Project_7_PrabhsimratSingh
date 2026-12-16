@@ -2,7 +2,7 @@
 
 > **An end-to-end, production-oriented Agentic RAG system that interprets enterprise requests, routes across specialized knowledge domains, invokes external tools, self-verifies against hallucinations, incorporates Human-in-the-Loop (HITL) feedback, and benchmarks quality with RAGAS.**
 
-🔗 **Live Deployment:** `[Coming Soon — Add Deployed App URL Here]`
+🔗 **Live Deployment:** `https://project-7-prabhsimratsingh.onrender.com/`
 
 ---
 
