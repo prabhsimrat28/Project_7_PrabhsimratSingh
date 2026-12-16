@@ -35,10 +35,7 @@ Standard "naive RAG" chatbots fail in real enterprise environments for four well
 The entire lifecycle is orchestrated as a cyclic **LangGraph `StateGraph`** backed by `AgentState` (`src/models/state.py`).
 
 ### Workflow Graph
-<!-- Replace the path below with your exported LangGraph workflow diagram (e.g., docs/workflow_graph.png) -->
-> 📸 **Workflow Diagram Placeholder:** Insert exported LangGraph diagram below (`workflow.get_graph().draw_mermaid_png()`).
->
-> `![Agentic AI Workflow Graph](docs/workflow_graph.png)`
+![Agentic AI Workflow Graph](docs/workflow_graph.png)
 
 ### Execution Flow Summary
 1. **Intent Analysis (`analyse_user_query`)** → Classifies single primary intent (`hr`, `product`, `service`, `general`, `out_of_scope`), extracts entity (`target_name`), refines `search_query`, and incorporates prior HITL feedback if revising.
