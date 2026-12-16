@@ -145,17 +145,22 @@ Results observed from [`src/evaluation/eval_summary.json`](src/evaluation/eval_s
 
 ## 6. Project Structure
 
-```text
-INCEDO-PROJECT/
+```textINCEDO-PROJECT/
 ├── app.py                              # Streamlit HITL chatbot UI with SQLite thread management
-├── requirements.txt                    # Python dependencies
+├── Dockerfile                          # Render-ready container setup (Python 3.12-slim + dynamic $PORT)
+├── .dockerignore                       # Excludes secrets, local DBs, and non-runtime files from image
+├── .gitignore                          # Excludes .env, local DBs, and private/scratch files from Git
+├── README.md                           # Project documentation & benchmark report
+├── requirements.txt                    # Lean production runtime dependencies
+├── requirements-eval.txt               # Offline RAGAS evaluation dependencies
 ├── .env                                # Environment secrets (not committed)
+├── chatbot.db                          # Local SQLite LangGraph checkpointer (not committed)
+├── docs/
+│   └── workflow_graph.png              # Exported LangGraph workflow diagram
 ├── data/
 │   ├── HR/                             # HR_Policy.md
-│   ├── Product/                        # 5 product knowledge bases with YAML frontmatter
-│   ├── Service/                        # 5 enterprise service knowledge bases
-│   ├── Financial_Report.md / Finance.pdf  # Staged financial documents for expansion
-│   └── incedo_company_overview.md      # Staged company overview document
+│   ├── Product/                        # 5 product knowledge bases with YAML frontmatter (local/gitignored)
+│   └── Service/                        # 5 enterprise service knowledge bases (local/gitignored)
 └── src/
     ├── main.py                         # CLI runner for testing the workflow
     ├── config/
@@ -184,7 +189,7 @@ INCEDO-PROJECT/
         ├── golden_dataset.json         # 14 ground-truth Q&A pairs across HR, Product, Service
         ├── metrics.py                  # Custom latency, intent, and judge metrics
         ├── ragas_eval.py               # Automated RAGAS + operational evaluation script
-        ├── eval_results.csv            # Per-query evaluation breakdown
+        └── eval_results.csv            # Per-query evaluation breakdown (local/gitignored)
         └── eval_summary.json           # Aggregate benchmark metrics
 ```
 
